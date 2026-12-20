@@ -148,7 +148,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 </div>
 <button id="reset" style="width:100%">次のお客様へ</button>
 </section>
-<p class="note" style="margin-top:24px">結果は温め方を確かめるための目安です。文面は試作の仮のものです。</p>
+<p class="note" id="foot" style="margin-top:24px" hidden>結果は温め方を確かめるための目安です。文面は試作の仮のものです。</p>
 </main>
 
 <script>
@@ -278,7 +278,7 @@ $('res').innerHTML='<h3>'+sv.map((v,i)=>WORDS[i][v]).join('・')+'型</h3>'+
 (talk.length?'<h4>会話のヒント（感覚とセッションのずれ）</h4><ul class="memo">'+talk.map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul>':'');
 }
 $('reset').addEventListener('click',()=>{cl=null;sv=Array(4).fill(null);$('scode').value='';$('serr').textContent='';$('sinfo').textContent='コードがないときは、4軸ともセッションで確かめて決めます。';renderS();window.scrollTo({top:0,behavior:'smooth'});snap()});
-function show(v){['home','client','done','staff'].forEach(k=>$('v-'+k).hidden=k!==v);
+function show(v){['home','client','done','staff'].forEach(k=>$('v-'+k).hidden=k!==v);$('foot').hidden=v!=='staff';
 $('lead').textContent=v==='client'||v==='done'?'温熱セッションの前の、からだの傾きチェック':v==='staff'?'実施者の画面：セッションで確かめて、傾きを決める':'お客様が答えて、実施者が確かめる傾きチェック（試作版）'}
 function route(){const h=location.hash.slice(1);show(h==='client'?'client':h==='staff'?'staff':'home')}
 function snap(){window.claude?.hot?.snapshot?.(()=>({ca,cl,sv,scode:$('scode').value}))}
