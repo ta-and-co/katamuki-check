@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>温熱 傾きチェック</title>
+<meta name="claude:search" content="温熱セッションの前にお客様が自分のスマホで8つの質問とセルフチェックに答え、回答コードをLINEでサロンに送るツール。実施者はコードを入れ、セッション中に出たサインを見て寒熱・虚実・燥湿・上下の傾きを確かめると、タイプ名と終了時のゴールの体感が表示される。体質チェック、問診票、施術メモのような使い方ができる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#1a1512);--card:light-dark(#ffffff,#26201b);--ink:light-dark(#2a211b,#f3ece4);--sub:light-dark(#6e6259,#b8aca1);--line:light-dark(#e8ded3,#3b322b);--warm:#d8582f;--warmbg:light-dark(#fbe6dc,#4a2416);--warmink:light-dark(#7a2a12,#f8c9b5);--cold:#2f6fb3;--coldbg:light-dark(#e2eefa,#14304d);--coldink:light-dark(#0f3d6b,#bcd8f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:32px;line-height:1.1;margin:8px 0 4px;font-weight:700}
+h2{font-size:18px;margin:0 0 10px;font-weight:700}
+button,input{font:inherit;color:inherit}
+input[type=text]{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.note{font-size:13px;color:var(--sub)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.go{width:100%;min-height:56px;font-size:18px;font-weight:700;background:var(--warm);color:#fff;border:0}
+.err{color:var(--warm);min-height:1.2em;margin:8px 0 0;font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>温熱 傾きチェック</h1>
+<p class="note" id="lead" style="margin:0 0 16px">お客様が答えて、実施者が確かめる傾きチェック（試作版）</p>
+</header>
+
+<style>
+.home a{display:block;text-decoration:none;color:inherit}
+.home a+a{margin-top:12px}
+.home b{display:block;font-size:20px}
+</style>
+<section id="v-home" class="home" hidden>
+<a class="panel" href="#client"><b>お客様の回答画面</b><span class="note">施術の前に、お客様のスマホで答えてもらう画面です。このページのリンクに「#client」を付けて送ります。</span></a>
+<a class="panel" href="#staff"><b>実施者の画面</b><span class="note">回答コードを入れて、セッション中に出たサインで傾きを確かめる画面です。</span></a>
+</section>
+
+<style>
+.item{padding:14px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0;padding-top:4px}
+.ax{font-size:12px;color:var(--sub)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.seg button{text-align:start;line-height:1.45}
+.seg button[aria-pressed=true]{background:var(--warmbg);border-color:var(--warm);color:var(--warmink);font-weight:700}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--coldbg);color:var(--coldink);margin-left:6px;vertical-align:1px}
+</style>
+<section id="v-client" hidden>
+<div class="panel">
+<h2>施術の前に、8つ答えてください</h2>
+<p class="note" style="margin:0">2分ほどで終わります。触れて確かめる項目は、ご自分の手でそっと触れてみてください。</p>
+</div>
+<div class="panel" id="cq"></div>
+<p class="err" id="cerr" role="alert" style="margin:0 0 8px"></p>
+<a class="go line" id="csend" href="#" target="_blank" rel="noopener" style="min-height:56px;font-size:18px">回答をサロンのLINEに送る</a>
+<p class="note" style="margin:8px 0 0;text-align:center">LINEが開いたら、送信を押すだけで完了です</p>
+</section>
+
+<style>
+.code{font-size:44px;font-weight:700;letter-spacing:.08em;text-align:center;margin:8px 0;color:var(--warm)}
+.line{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;background:#06c755;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
+</style>
+<section id="v-done" hidden>
+<div class="panel" style="text-align:center">
+<h2>ありがとうございます</h2>
+<p style="margin:0 0 10px">LINEで送信が終わったら、この画面は閉じて大丈夫です。施術のときに参考にします。</p>
+<p class="note" style="margin:0">あなたの回答コード</p>
+<p class="code" id="dcode"></p>
+<a class="line" id="dline" href="#" target="_blank" rel="noopener">もう一度LINEを開く</a>
+<p class="note" style="margin:10px 0 0">LINEが開けないときは、コードをメモしてご来店時にお伝えください。</p>
+</div>
+<button id="dback" style="width:100%">答えをやり直す</button>
+</section>
+
+<style>
+.vote{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.v{font-size:12px;padding:2px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.st{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.st.open{background:var(--warmbg);color:var(--warmink)}
+.st.ok{background:var(--bg);color:var(--sub);border:1px solid var(--line)}
+.pole{display:block;font-size:13px;font-weight:700;margin-bottom:2px}
+.chk{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+</style>
+<section id="v-staff" hidden>
+<div class="panel">
+<h2>1. 回答コード</h2>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px">
+<input type="text" id="scode" inputmode="numeric" placeholder="1734" autocomplete="off" aria-label="回答コード">
+<button id="sload">読み込む</button>
+</div>
+<p class="err" id="serr" role="alert"></p>
+<p class="note" id="sinfo" style="margin:4px 0 0">コードがないときは、4軸ともセッションで確かめて決めます。</p>
+</div>
+<div class="panel">
+<h2>2. セッション中に確かめる</h2>
+<p class="note" style="margin:0 0 4px">答えがそろった軸は、確かめどころが当てはまるかを見ます。「セッションで確認」の軸は、出てきたサインの方をタップします。</p>
+<div id="sq"></div>
+</div>
+
+<style>
+.res h3{font-size:24px;line-height:1.2;margin:2px 0 4px;font-weight:700}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.chip{text-align:center;font-size:26px;font-weight:700;padding:10px 0;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.chip.c{background:var(--coldbg);color:var(--coldink);border-color:var(--cold)}
+.chip.w{background:var(--warmbg);color:var(--warmink);border-color:var(--warm)}
+.chip.q{color:var(--sub);border-style:dashed}
+.memo{padding:0;margin:0}
+.memo li{padding:8px 0;border-top:1px solid var(--line);list-style:none}
+.res h4{font-size:15px;margin:14px 0 2px}
+.sho{margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.sho b{display:block;font-size:12px;color:var(--sub)}
+.sho p{margin:2px 0 0;font-size:16px;font-weight:700}
+.sho .note{font-weight:500;font-size:12px}
+.imp{padding:10px 0;border-top:1px solid var(--line)}
+.imp .dh{font-size:16px}
+.imp p{margin:6px 0 0;font-size:14px;line-height:1.7}
+.imp b{display:block;font-size:12px;color:var(--sub)}
+.imp .memo li{font-size:14px;padding:6px 0}
+.det{padding:12px 0;border-top:1px solid var(--line)}
+.dh{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.dk{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.det p{margin:6px 0 0;font-size:14px;line-height:1.7}
+.det b{display:block;font-size:12px;color:var(--sub)}
+.det .say{background:var(--warmbg);color:var(--warmink);padding:8px 10px;border-radius:10px}
+.det .say{margin-top:8px}
+.det .say b{color:inherit}
+.det .say p{margin:4px 0 0}
+.mind{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--coldbg);color:var(--coldink)}
+.mind b{color:inherit}
+.mind p{margin:4px 0 0}
+.mind .note{color:inherit;opacity:1;font-size:13px}
+.mind .ask{font-weight:700}
+</style>
+<div class="panel res" aria-live="polite">
+<h2>3. 今日の傾きとゴールの体感</h2>
+<div id="res"></div>
+</div>
+<button id="reset" style="width:100%">次のお客様へ</button>
+</section>
+<p class="note" style="margin-top:24px">結果は温め方を確かめるための目安です。文面は試作の仮のものです。</p>
+</main>
+
+<script>
+{
+const AX=[['寒','熱'],['虚','実'],['燥','湿'],['上','下']];
+const WORDS=[['冷え','こもり'],['ゆるみ','張り'],['乾き','むくみ'],['のぼせ','沈み']];
+const SIGN=[
+['お腹や腰が温まるまでに時間がかかる。手を離すと温かさがすぐ引く','温め始めてすぐ熱さを感じやすい。赤みや汗が早く出る'],
+['温めると力が抜けて眠くなりやすい。押すと奥まで沈み、押し返す力が弱い','温めても筋肉の硬さがなかなかゆるまない。押すと跳ね返す、痛がる'],
+['温めても汗が出にくく、熱が肌の表面で止まっている','温めると汗がじんわり出てくる。すねの跡が少しずつ浅くなる'],
+['顔や頭が先に熱くなりやすく、足先の温まりが遅い','腰から下が重だるく、腰やお尻の温まりが遅い']];
+const GOAL=[
+['お腹と腰の芯がじんわり温かく、手を離しても温かさが残る','こもった熱が抜けて、全身がすっと軽く、ほてりが落ち着く'],
+['体にほどよい張りが戻り、起き上がったときにしゃんとする','張りがゆるんで呼吸が深くなり、肩や背中が軽い'],
+['肌がしっとりして、喉の渇きが落ち着く','足や体が軽くなり、すねを押しても跡が残りにくい'],
+['頭がすっきりして、足先まで温かい（頭寒足熱）','腰から下の重さが抜けて、立ち上がりや歩き出しが軽い']];
+const DETAIL=[
+[{t:'体を温める力（陽気）が足りず、芯に冷えがたまっている状態',m:'熱をつくる力が弱めで、体の中心の温度が上がりにくい。血管が縮み、お腹や手足への血流が少なくなりがち',s:'お腹の奥が、まだ温まりきっていない感じがありますね。今日は芯までじっくり温めていきましょう'},
+{t:'熱が体の中にこもり、うまく外へ逃げていない状態',m:'熱をつくる力はあるのに、汗や皮膚の血流で熱を逃がす働きが追いついていない',s:'熱は十分あるのに、出口がふさがっている感じですね。こもった熱を外へ逃がしていくイメージで温めます'}],
+[{t:'気（エネルギー）が不足して、体を支える力が弱まっている状態',m:'休むときに働く副交感神経が優位で、筋肉の張りが低め。疲れに回復が追いついていないことが多い',s:'だいぶお疲れがたまっているようですね。今日はしっかり休むつもりで、ゆだねてください'},
+{t:'気や血の巡りが滞り、詰まりが生じている状態',m:'活動するときに働く交感神経が優位で、筋肉がこわばり、血流が滞りがち',s:'肩や背中に力が入りっぱなしになっていますね。呼吸に合わせて、ゆるめていきましょう'}],
+[{t:'体を潤す水（津液）が足りず、乾きやすい状態',m:'体内の水分が少なめで、汗や皮膚の潤いが不足しがち',s:'お肌や喉が乾きやすいタイプですね。終わったあとは、お水を少しずつ飲んでくださいね'},
+{t:'水の巡りが滞り、余分な水が体にたまっている状態',m:'リンパや静脈の流れがゆっくりで、水分が組織にたまりやすい',s:'お水が少したまりやすいみたいですね。汗と一緒に巡らせて、軽くしていきましょう'}],
+[{t:'気や熱が上に昇り、下が手薄になっている状態（上熱下寒）',m:'自律神経の働きで血流が頭や上半身に偏り、足先の血流が少なくなっている',s:'頭のほうに熱が集まって、足先が置いていかれている感じですね。下半身までしっかり温かさを届けていきます'},
+{t:'気が下に沈み、下半身に重さがたまっている状態',m:'下半身の血液やリンパが心臓へ戻りにくく、腰から下に重さやだるさが出やすい',s:'腰から下に重さがたまっていますね。温めて巡らせて、軽くしていきましょう'}]];
+const MIND=[
+[{k:'陽気が足りず、気持ちが縮こまり、不安や心細さが出やすい',m:'体温が上がりにくいと活動のスイッチが入りにくく、気分も内向きになりやすい',q:'最近、なんとなく気持ちが縮こまる感じはありませんか'},
+{k:'こもった熱が心を落ち着かせず、イライラや焦りが出やすい',m:'体の熱が抜けないと興奮が続き、寝つきが悪くなりやすい',q:'頭が冴えて、なかなか寝つけない日はありませんか'}],
+[{k:'気が足りず、気力が湧かない、何をするにもおっくうになりやすい',m:'疲れがたまってエネルギーが不足し、意欲が落ちやすい',q:'やらなきゃと思っても、体が動かない日が続いていませんか'},
+{k:'気の巡りが滞り（気滞）、イライラやため込みが出やすい',m:'交感神経が働きっぱなしで、緊張がほどけにくい',q:'気が張りつめたままの日が続いていませんか'}],
+[{k:'潤いが足りず、気持ちに余裕がなくなり、焦りやすい',m:'体の水分が少ないと、気持ちが落ち着きにくくなりやすい',q:'気持ちがせかせかして、余裕がない感じはありませんか'},
+{k:'余分な水が気の巡りを重くし、思い悩みやすく、気分が晴れにくい',m:'体が重だるいと、頭もすっきりせず、気分も沈みやすい',q:'考えごとがぐるぐる続くことはありませんか'}],
+[{k:'気が上に昇り、落ち着かず、気持ちがせわしなくなりやすい',m:'血流が頭に偏ると、頭が休まらず、緊張が抜けにくい',q:'頭の中がずっと忙しい感じはありませんか'},
+{k:'気が沈み、気持ちを持ち上げる力が弱まり、やる気が出にくい',m:'下半身に重さがたまると、体も気分も重くなりやすい',q:'朝、なかなかエンジンがかからない日はありませんか'}]];
+const IMP={
+'陽虚（虚寒）':['温陽・補気','おんよう・ほき','体を温める力を補う','温かい食事（生姜・ねぎ・根菜）を中心にする／お腹と腰を温かく保つ服を選ぶ／早めに布団に入る'],
+'実寒（寒凝）':['散寒・温経','さんかん・おんけい','たまった冷えを散らし、巡りを温める','体を動かして内側から温める／温かい汁物をとる／冷房の日は上着を一枚持つ'],
+'陰虚（虚熱）':['滋陰・清虚熱','じいん・せいきょねつ','潤いを補い、浮いた熱を静める','日付が変わる前に布団に入る／豆腐・白きくらげ・梨で潤す／辛いものとお酒は少量にする'],
+'実熱':['清熱','せいねつ','こもった熱を冷ます','きゅうり・トマトなど夏野菜をとる／常温の水をこまめに飲む／深い呼吸でゆったり過ごす'],
+'湿熱':['清熱利湿','せいねつりしつ','熱と余分な水をさばく','はと麦・緑豆・きゅうりをとる／脂っこいものと甘いものは少量にする／軽く汗をかく運動をする'],
+'脾虚湿盛':['健脾利湿','けんぴりしつ','胃腸を元気にして、余分な水をさばく','温かい食事をよく噛んで食べる／かぼちゃ・山芋・はと麦をとる／食事の時間をそろえる'],
+'寒湿':['散寒除湿','さんかんじょしつ','冷えと余分な水を追い出す','生姜・ねぎ・しそをとる／湿気の多い日は除湿する／足元を温かく保つ'],
+'血虚・津液不足':['補血・生津','ほけつ・しょうしん','血と潤いを補う','黒豆・ほうれん草・なつめをとる／睡眠をしっかりとる／白湯をこまめに飲む'],
+'津液不足':['生津潤燥','しょうしんじゅんそう','潤いを生み、乾きを整える','梨・れんこん・豆乳をとる／部屋を加湿する／水分をこまめにとる'],
+'燥熱':['清熱潤燥','せいねつじゅんそう','熱を冷まし、乾きを潤す','梨・白きくらげをとる／部屋を加湿する／辛いものは少量にする'],
+'涼燥':['軽宣潤燥','けいせんじゅんそう','冷えた乾きをほどき、潤す','首元を温かく保つ／温かい飲み物で喉を潤す／部屋を加湿する'],
+'上熱下寒':['引火帰元','いんかきげん','上に昇った熱を下へ戻す','足湯で足首まで温める／首から上は涼しく保つ（頭寒足熱）／寝る前は画面から離れて過ごす'],
+'陰虚陽亢':['滋陰潜陽','じいんせんよう','潤いを補い、昇った陽を鎮める','夜はスマホを早めに置く／ゆっくり深い呼吸をする／黒ごま・豆腐をとる'],
+'肝火上炎':['清肝瀉火','せいかんしゃか','肝の熱を冷まし、のぼった火を下げる','散歩で気分を切り替える／刺激物とお酒は少量にする／セロリ・菊花茶をとる'],
+'気陥（中気下陥）':['補中益気・昇提','ほちゅうえっき・しょうてい','気を補い、沈んだ気を持ち上げる','食事を抜かず温かいものをとる／立ち仕事の合間に座って休む／山芋・鶏肉・お米をとる'],
+'湿熱下注':['清熱利湿（下焦）','せいねつりしつ（げしょう）','下にたまった熱と水をさばく','脂っこい食事は少量にする／締めつけの少ない服を選ぶ／はと麦をとる'],
+'寒湿下注':['温化寒湿','おんかかんしつ','下にたまった冷えと水を温めて巡らせる','腰から下を温かく保つ／足湯をする／生姜をとる'],
+'下焦の気滞':['理気・行気','りき・こうき','滞った気を巡らせる','骨盤まわりのストレッチをする／歩く習慣をつくる／柑橘やしその香りをとり入れる']};
+function SHO(k,x,w,u){
+const r=[];
+r.push(k===0?(x===0?['陽虚（虚寒）','ようきょ（きょかん）']:['実寒（寒凝）','じつかん（かんぎょう）']):(x===0?['陰虚（虚熱）','いんきょ（きょねつ）']:['実熱','じつねつ']));
+if(w===1)r.push(k===1?['湿熱','しつねつ']:x===0?['脾虚湿盛','ひきょしっせい']:['寒湿','かんしつ']);
+else r.push(x===0?(k===0?['血虚・津液不足','けっきょ・しんえきぶそく']:['津液不足','しんえきぶそく']):(k===1?['燥熱','そうねつ']:['涼燥','りょうそう']));
+if(u===0)r.push(k===0?['上熱下寒','じょうねつげかん']:x===0?['陰虚陽亢','いんきょようこう']:['肝火上炎','かんかじょうえん']);
+else r.push(x===0?['気陥（中気下陥）','きかん（ちゅうきげかん）']:w===1?(k===1?['湿熱下注','しつねつかちゅう']:['寒湿下注','かんしつかちゅう']):['下焦の気滞','げしょうのきたい']);
+return r;
+}
+const CQ=[
+{t:'温かい飲み物と冷たい飲み物、どちらが欲しくなりますか',o:['温かい飲み物','冷たい飲み物']},
+{t:'ご自分のお腹に手を当てると、ひんやりしますか',o:['ひんやりする','温かい'],touch:1},
+{t:'疲れたとき、どう過ごしたくなりますか',o:['横になりたい','動いて発散したい']},
+{t:'ご自分で肩をもむと、どう感じますか',o:['心地よい','張っていて痛い'],touch:1},
+{t:'口や喉は渇きやすいですか',o:['渇きやすい','渇きにくい']},
+{t:'すねを指で5秒押すと、跡が残りますか',o:['残らない','残る'],touch:1},
+{t:'どちらが気になりますか',o:['のぼせ・頭の重さ','足腰の重だるさ']},
+{t:'手と足先を触り比べると、足先だけ冷たいですか',o:['足先だけ冷たい','同じくらい'],touch:1}];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let ca=Array(8).fill(null),cl=null,sv=Array(4).fill(null);
+const agreed=i=>cl&&cl[i*2]===cl[i*2+1]?cl[i*2]:null;
+function renderC(){$('cq').innerHTML=CQ.map((q,i)=>'<div class="item"><div class="ax">'+(i+1)+' / 8'+(q.touch?'<span class="tag">触れて確かめる</span>':'')+'</div><div>'+esc(q.t)+'</div><div class="seg" data-id="c" data-i="'+i+'">'+q.o.map((x,k)=>'<button data-v="'+k+'" aria-pressed="'+(ca[i]===k)+'">'+esc(x)+'</button>').join('')+'</div></div>').join('')}
+function renderS(){$('sq').innerHTML=AX.map((a,i)=>{
+const g=agreed(i);
+const head='<div class="ax">'+a.join(' ⇔ ')+(g===null?'<span class="st open">セッションで確認</span>':'<span class="st ok">答えがそろった軸</span>')+'</div>';
+const votes=cl?'<div class="vote"><span class="v">質問：'+a[cl[i*2]]+'</span><span class="v">セルフ：'+a[cl[i*2+1]]+'</span></div>':'';
+const chk=g!==null?'<div class="chk">確かめどころ：'+esc(SIGN[i][g])+'</div>':'';
+const btns='<div class="seg" data-id="s" data-i="'+i+'">'+[0,1].map(k=>'<button data-v="'+k+'" aria-pressed="'+(sv[i]===k)+'"><span class="pole">'+a[k]+'（'+WORDS[i][k]+'）</span>'+(g===null?'<span class="note">'+esc(SIGN[i][k])+'</span>':'')+'</button>').join('')+'</div>';
+return '<div class="item">'+head+votes+chk+btns+'</div>'}).join('');renderR()}
+document.addEventListener('click',e=>{
+const b=e.target.closest('.seg button');if(!b)return;
+const g=b.parentElement,i=+g.dataset.i,v=+b.dataset.v;
+g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+if(g.dataset.id==='c'){ca[i]=v;$('cerr').textContent=''}else{sv[i]=v;renderR()}
+snap();
+});
+function enc(a){const n=a.reduce((s,v,i)=>s|(v<<i),0);return String(n*10+(n%7))}
+function dec(s){s=String(s).replace(/\D/g,'');if(!s)return null;const n=Math.floor(+s/10);if(n>255||+s%10!==n%7)return null;return Array.from({length:8},(_,i)=>(n>>i)&1)}
+const LINE_OA_ID='@928wbjbt';
+const lineURL=t=>LINE_OA_ID?'https://line.me/R/oaMessage/'+encodeURIComponent(LINE_OA_ID)+'/?'+encodeURIComponent(t):'https://line.me/R/share?text='+encodeURIComponent(t);
+$('csend').addEventListener('click',e=>{
+const miss=ca.findIndex(v=>v===null);
+if(miss>=0){e.preventDefault();$('cerr').textContent=(miss+1)+'番目の質問に答えてから送ります';return}
+const code=enc(ca),url=lineURL('傾きチェックの回答コード：'+code);
+$('csend').href=url;$('dline').href=url;$('dcode').textContent=code;
+setTimeout(()=>{show('done');snap()},300);
+});
+$('dback').addEventListener('click',()=>show('client'));
+$('sload').addEventListener('click',load);
+$('scode').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+function load(){
+const a=dec($('scode').value);
+if(!a){$('serr').textContent='コードを確かめてもう一度入れます（4けた以内の数字です）';return}
+$('serr').textContent='';cl=a;sv=[0,1,2,3].map(agreed);
+const open=sv.filter(v=>v===null).length;
+$('sinfo').textContent='回答を読み込みました。'+(open?'セッションで確認する軸が'+open+'つあります。':'4軸とも答えがそろっています。');
+renderS();snap();
+}
+function renderR(){
+const open=sv.filter(v=>v===null).length;
+const chips='<div class="chips">'+sv.map((v,i)=>v===null?'<div class="chip q">?</div>':'<div class="chip '+(i===0?(v===0?'c':'w'):'')+'">'+AX[i][v]+'</div>').join('')+'</div>';
+const det=sv.map((v,i)=>v===null?'':'<div class="det"><div class="dh"><span class="dk">'+AX[i][v]+'</span>'+WORDS[i][v]+'</div>'+
+'<p><b>東洋医学では</b>'+esc(DETAIL[i][v].t)+'</p><p><b>体の仕組みでは</b>'+esc(DETAIL[i][v].m)+'</p><div class="mind"><b>心身一如（気持ちの傾向）</b><p>'+esc(MIND[i][v].k)+'</p><p class="note">体の仕組みでは：'+esc(MIND[i][v].m)+'</p></div><div class="say"><b>会話の一言</b><p>問いかけ：「'+esc(MIND[i][v].q)+'」</p><p>施術へ：「'+esc(DETAIL[i][v].s)+'」</p></div></div>').join('');
+if(open){$('res').innerHTML=chips+'<p class="note" style="margin:0 0 6px">あと'+open+'軸、セッションで確かめて決めると、タイプ名とゴールの体感が出ます。決まった軸から説明を表示しています。</p>'+det;return}
+const talk=[];
+if(cl)sv.forEach((v,i)=>{const g=agreed(i);if(g!==null&&g!==v)talk.push(AX[i].join('⇔')+'：ご本人の感覚は「'+AX[i][g]+'」、セッションでは「'+AX[i][v]+'」でした')});
+const sho=SHO(...sv);
+$('res').innerHTML='<h3>'+sv.map((v,i)=>WORDS[i][v]).join('・')+'型</h3>'+
+'<div class="sho"><b>近い東洋医学の証</b><p>'+sho.map(s=>esc(s[0])).join(' ＋ ')+'</p><p class="note">読み：'+sho.map(s=>esc(s[1])).join(' ＋ ')+'</p></div>'+chips+
+'<h4>今日の傾きのくわしい説明</h4>'+det+
+'<h4>証を改善する方向（治法と養生）</h4>'+sho.map(s=>{const m=IMP[s[0]];return '<div class="imp"><div class="dh">'+esc(s[0])+'</div><p><b>治法</b>'+esc(m[0])+'<span class="note">（'+esc(m[1])+'）</span>：'+esc(m[2])+'</p><p><b>養生（お客様へのアドバイス）</b></p><ul class="memo">'+m[3].split('／').map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>'}).join('')+
+'<h4>終了時のゴールの体感</h4><ul class="memo">'+sv.map((v,i)=>'<li>'+esc(GOAL[i][v])+'</li>').join('')+'</ul>'+
+(talk.length?'<h4>会話のヒント（感覚とセッションのずれ）</h4><ul class="memo">'+talk.map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul>':'');
+}
+$('reset').addEventListener('click',()=>{cl=null;sv=Array(4).fill(null);$('scode').value='';$('serr').textContent='';$('sinfo').textContent='コードがないときは、4軸ともセッションで確かめて決めます。';renderS();window.scrollTo({top:0,behavior:'smooth'});snap()});
+function show(v){['home','client','done','staff'].forEach(k=>$('v-'+k).hidden=k!==v);
+$('lead').textContent=v==='client'||v==='done'?'温熱セッションの前の、からだの傾きチェック':v==='staff'?'実施者の画面：セッションで確かめて、傾きを決める':'お客様が答えて、実施者が確かめる傾きチェック（試作版）'}
+function route(){const h=location.hash.slice(1);show(h==='client'?'client':h==='staff'?'staff':'home')}
+function snap(){window.claude?.hot?.snapshot?.(()=>({ca,cl,sv,scode:$('scode').value}))}
+$('scode').addEventListener('input',snap);
+function start(d){
+if(d&&d.sv){ca=d.ca||ca;cl=d.cl||null;sv=d.sv;$('scode').value=d.scode||''}
+renderC();renderS();route();addEventListener('hashchange',route);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
